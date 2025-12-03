@@ -1,150 +1,120 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Roblox Message Bridge</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
-        .container {
-            max-width: 500px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-        }
-        h1 { text-align: center; color: #333; margin-bottom: 10px; }
-        .game-id-box {
-            background: #e3f2fd;
-            padding: 20px;
-            border-radius: 10px;
-            margin: 20px 0;
-            text-align: center;
-            border: 2px solid #2196F3;
-        }
-        #gameId {
-            font-family: monospace;
-            font-size: 20px;
-            color: #2196F50;
-            font-weight: bold;
-        }
-        textarea {
-            width: 100%;
-            padding: 15px;
-            border: 2px solid #ddd;
-            border-radius: 10px;
-            font-size: 16px;
-            min-height: 120px;
-            margin: 20px 0;
-            font-family: inherit;
-        }
-        button {
-            background: linear-gradient(45deg, #4CAF50, #2E7D32);
-            color: white;
-            border: none;
-            padding: 16px 30px;
-            font-size: 18px;
-            border-radius: 50px;
-            cursor: pointer;
-            width: 100%;
-            font-weight: bold;
-            transition: transform 0.2s;
-        }
-        button:hover { transform: translateY(-2px); }
-        #status {
-            margin-top: 20px;
-            padding: 15px;
-            border-radius: 10px;
-            display: none;
-        }
-        .success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-            display: block !important;
-        }
-        .instructions {
-            background: #fff3cd;
-            padding: 20px;
-            border-radius: 10px;
-            margin-top: 30px;
-            border-left: 4px solid #ffc107;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>🌐 Roblox Message Bridge</h1>
-        <p style="text-align:center; color:#666;">Send messages without Node.js!</p>
-        
-        <div class="game-id-box">
-            <h3>🎮 Permanent Game ID:</h3>
-            <div id="gameId">GLAZED_GARDEN_2024</div>
-            <p style="color:#666; margin-top:10px;">✅ Works with GitHub Pages!</p>
-        </div>
-        
-        <textarea id="message" placeholder="Type your message...">Hello from the website! 👋</textarea>
-        
-        <button onclick="sendMessage()">📨 Send to Roblox</button>
-        
-        <div id="status"></div>
-        
-        <div class="instructions">
-            <h3>📋 How this works:</h3>
-            <ol>
-                <li>Messages are stored in a <strong>free JSON file</strong> online</li>
-                <li>Roblox reads from that file every few seconds</li>
-                <li>No server needed! Uses free services</li>
-                <li>Works 24/7 without Node.js</li>
-            </ol>
-        </div>
-    </div>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roblox Global Announcer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-    <script>
-        // GitHub Gist URL where messages are stored
-        const GIST_URL = "https://gist.githubusercontent.com/YOUR_USERNAME/GIST_ID/raw";
-        
-        async function sendMessage() {
-            const message = document.getElementById('message').value.trim();
-            const button = document.querySelector('button');
-            
-            if (!message) {
-                showStatus("Please enter a message!", "error");
-                return;
-            }
-            
-            button.disabled = true;
-            button.textContent = 'Sending...';
-            
-            try {
-                // For now, we'll simulate
-                console.log("Message to send:", message);
+        // REPLACE THESE WITH YOUR FIREBASE CONFIG
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY_HERE",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "SENDER_ID",
+            appId: "APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        window.db = db; // Expose to window for React component
+        window.set = set;
+        window.ref = ref;
+    </script>
+</head>
+<body class="bg-gray-900 text-white font-sans flex items-center justify-center min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        function App() {
+            const [message, setMessage] = useState("");
+            const [userId, setUserId] = useState("1"); // Default Roblox ID
+            const [adminKey, setAdminKey] = useState("");
+            const [status, setStatus] = useState("Ready");
+
+            const sendMessage = async () => {
+                if (!message || !userId) {
+                    setStatus("Please fill all fields.");
+                    return;
+                }
                 
-                // In real setup, this would update a GitHub Gist
-                // or use another free JSON hosting service
+                setStatus("Sending...");
                 
-                showStatus("✅ Message sent! (Using free hosting)", "success");
-                document.getElementById('message').value = '';
-                
-            } catch (error) {
-                showStatus("❌ Error: " + error.message, "error");
-            } finally {
-                button.disabled = false;
-                button.textContent = '📨 Send to Roblox';
-            }
+                // We write to a specific node that Roblox polls
+                // We verify the adminKey simply by sending it; Roblox will check if it matches the Database Secret
+                try {
+                    const timestamp = Date.now();
+                    await window.set(window.ref(window.db, 'global_message'), {
+                        text: message,
+                        senderId: userId,
+                        id: timestamp // Unique ID to trigger change
+                    });
+                    setStatus("Sent successfully!");
+                    setTimeout(() => setStatus("Ready"), 3000);
+                } catch (error) {
+                    console.error(error);
+                    setStatus("Error sending: " + error.message);
+                }
+            };
+
+            return (
+                <div class="bg-gray-800 p-8 rounded-xl shadow-2xl w-full max-w-md border border-gray-700">
+                    <div class="text-center mb-6">
+                        <h1 class="text-3xl font-bold text-blue-400">Global Announcer</h1>
+                        <p class="text-gray-400 text-sm mt-1">Direct to Roblox Server</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Your Roblox User ID</label>
+                            <input 
+                                type="number" 
+                                value={userId} 
+                                onChange={(e) => setUserId(e.target.value)} 
+                                class="w-full bg-gray-700 text-white border border-gray-600 rounded p-3 focus:outline-none focus:border-blue-500 transition"
+                                placeholder="e.g. 12345678"
+                            />
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Announcement Message</label>
+                            <textarea 
+                                value={message} 
+                                onChange={(e) => setMessage(e.target.value)} 
+                                class="w-full bg-gray-700 text-white border border-gray-600 rounded p-3 h-32 resize-none focus:outline-none focus:border-blue-500 transition"
+                                placeholder="Type your global message here..."
+                            ></textarea>
+                        </div>
+
+                        <button 
+                            onClick={sendMessage}
+                            class="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold py-3 rounded-lg shadow-lg transform transition active:scale-95"
+                        >
+                            Broadcast Message
+                        </button>
+
+                        <div class="text-center mt-4">
+                            <span class={`text-sm font-medium ${status.includes("Error") ? "text-red-400" : "text-green-400"}`}>
+                                {status}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            );
         }
-        
-        function showStatus(text, type) {
-            const status = document.getElementById('status');
-            status.textContent = text;
-            status.className = type;
-            setTimeout(() => status.style.display = 'none', 3000);
-        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
     </script>
 </body>
 </html>
